@@ -19,8 +19,9 @@ jobs:
   update:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
+      CARDS_BRANCH: profile-stats-data
       CORE_VERSION: '2.3.1'
       STATS_OPTIONS: 'custom_title=GitHub+activity&show_icons=true&include_all_commits=true&show=prs_merged,prs_merged_percentage,prs_reviewed&rank_icon=github&card_width=500&line_height=23&number_format=long&disable_animations=true'
       LANGUAGE_OPTIONS: 'custom_title=Top+languages&layout=compact&card_width=500&langs_count=8&hide=html,Batchfile,Jupyter%20Notebook,PowerShell&disable_animations=true'
@@ -63,22 +64,32 @@ jobs:
           core_version: ${{ env.CORE_VERSION }}
           fail_on_error: 'true'
 
-      # Publish all four cards together after every render succeeds.
+      # Only generated files are published here; main stays protected by PRs.
       - name: Publish cards
+        shell: bash
         run: |
-          git add -- profile/{stats,languages}-{dark,light}.svg
+          cards=(profile/{stats,languages}-{dark,light}.svg)
+          generated=$(mktemp -d)
+          trap 'rm -rf -- "$generated"' EXIT
+          cp -- "${cards[@]}" "$generated/"
+          git fetch --no-tags --depth=1 origin "refs/heads/$CARDS_BRANCH"
+          git reset --hard FETCH_HEAD
+          mkdir -p profile
+          for card in "${cards[@]}"; do
+            cp -- "$generated/${card##*/}" "$card"
+          done
+          git add -- "${cards[@]}"
           if git diff --cached --quiet && [ -f profile/last-published-at.txt ]; then
-            # Scheduled runs alone do not prevent GitHub's 60-day inactivity timeout.
             now=$(date +%s)
             last_commit=$(git log -1 --format=%ct)
             if (( now - last_commit < 30 * 24 * 60 * 60 )); then
+              echo "Profile cards are already up to date."
               exit 0
             fi
           fi
-
           date -u +'%Y-%m-%dT%H:%M:%SZ' > profile/last-published-at.txt
           git add -- profile/last-published-at.txt
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Refresh profile statistics'
-          git push origin HEAD:refs/heads/main
+          git push origin "HEAD:refs/heads/$CARDS_BRANCH"
