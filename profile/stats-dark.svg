@@ -8,8 +8,8 @@
         role="img"
         aria-labelledby="descId"
       >
-        <title id="titleId">GitHub activity, Rank: B+</title>
-        <desc id="descId">Total Stars Earned: 38, Total Commits  : 1628, Total PRs: 137, Total PRs Merged: 112, Merged PRs Percentage: 81.75, Total Issues: 16, PRs Reviewed: 1, Contributed to (last year): 24</desc>
+        <title id="titleId">GitHub activity, Rank: A-</title>
+        <desc id="descId">Total Stars Earned: 71, Total Commits  : 2014, Total PRs: 342, Total PRs Merged: 314, Merged PRs Percentage: 91.81, Total Issues: 26, PRs Reviewed: 1, Contributed to (last year): 34</desc>
         <style>
           .header {
             font: 600 18px 'Segoe UI', Ubuntu, Sans-Serif;
@@ -73,7 +73,7 @@
         stroke-dashoffset: 251.32741228718345;
       }
       to {
-        stroke-dashoffset: 110.75884581451677;
+        stroke-dashoffset: 82.65095003239304;
       }
     }
   
@@ -169,7 +169,7 @@
         x="224.01"
         y="12.5"
         data-testid="stars"
-      >38</text>
+      >71</text>
     </g>
   </g><g transform="translate(0, 23)">
     <g class="stagger" style="animation-delay: 600ms" transform="translate(25, 0)">
@@ -184,7 +184,7 @@
         x="224.01"
         y="12.5"
         data-testid="commits"
-      >1628</text>
+      >2014</text>
     </g>
   </g><g transform="translate(0, 46)">
     <g class="stagger" style="animation-delay: 750ms" transform="translate(25, 0)">
@@ -199,7 +199,7 @@
         x="224.01"
         y="12.5"
         data-testid="prs"
-      >137</text>
+      >342</text>
     </g>
   </g><g transform="translate(0, 69)">
     <g class="stagger" style="animation-delay: 900ms" transform="translate(25, 0)">
@@ -214,7 +214,7 @@
         x="224.01"
         y="12.5"
         data-testid="prs_merged"
-      >112</text>
+      >314</text>
     </g>
   </g><g transform="translate(0, 92)">
     <g class="stagger" style="animation-delay: 1050ms" transform="translate(25, 0)">
@@ -229,7 +229,7 @@
         x="224.01"
         y="12.5"
         data-testid="prs_merged_percentage"
-      >81.75 %</text>
+      >91.81 %</text>
     </g>
   </g><g transform="translate(0, 115)">
     <g class="stagger" style="animation-delay: 1200ms" transform="translate(25, 0)">
@@ -244,7 +244,7 @@
         x="224.01"
         y="12.5"
         data-testid="issues"
-      >16</text>
+      >26</text>
     </g>
   </g><g transform="translate(0, 138)">
     <g class="stagger" style="animation-delay: 1350ms" transform="translate(25, 0)"><a href="https://github.com/search?q=reviewed-by%3APipeKnight+-author%3APipeKnight&amp;type=pullrequests">
@@ -274,7 +274,7 @@
         x="224.01"
         y="12.5"
         data-testid="contribs"
-      >24</text>
+      >34</text>
     </g>
   </g>
     </svg>
