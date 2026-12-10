@@ -1,0 +1,55 @@
+name: Render a profile card with backoff
+description: Retry one transient GitHub API read failure without publishing an error SVG.
+inputs:
+  card:
+    description: Renderer card type
+    required: true
+  options:
+    description: Renderer query options
+    required: true
+  path:
+    description: Output SVG path
+    required: true
+  core_version:
+    description: Pinned renderer version
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Render
+      id: first
+      continue-on-error: true
+      uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21
+      with:
+        card: ${{ inputs.card }}
+        options: ${{ inputs.options }}
+        path: ${{ inputs.path }}
+        core_version: ${{ inputs.core_version }}
+        fail_on_error: 'true'
+    - name: Classify render failure
+      id: failure
+      if: steps.first.outcome == 'failure'
+      shell: bash
+      env:
+        ERROR_TYPE: ${{ steps.first.outputs.error_type }}
+        ERROR_DETAIL: ${{ steps.first.outputs.error_secondary_message }}
+      run: |
+        if [[ "$ERROR_TYPE" == GITHUB_REST_API_ERROR && "$ERROR_DETAIL" == 'Please try again later' ]]; then
+          echo 'retry=true' >> "$GITHUB_OUTPUT"
+        else
+          echo '::error::Card generation failed with a non-retryable or unclassified error; see the renderer log.'
+          exit 1
+        fi
+    - name: Back off before retrying
+      if: steps.failure.outputs.retry == 'true'
+      shell: bash
+      run: sleep 120
+    - name: Retry render once
+      if: steps.failure.outputs.retry == 'true'
+      uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21
+      with:
+        card: ${{ inputs.card }}
+        options: ${{ inputs.options }}
+        path: ${{ inputs.path }}
+        core_version: ${{ inputs.core_version }}
+        fail_on_error: 'true'
