@@ -88,27 +88,30 @@ jobs:
         shell: bash
         run: |
           cards=(profile/{stats,languages}-{dark,light}.svg)
-          generated=$(mktemp -d)
-          trap 'rm -rf -- "$generated"' EXIT
-          cp -- "${cards[@]}" "$generated/"
+          scratch=$(mktemp -d)
+          publish="$scratch/checkout"
+          cleanup() {
+            git worktree remove --force "$publish" 2>/dev/null || true
+            rm -rf -- "$scratch"
+          }
+          trap cleanup EXIT
           git fetch --no-tags --depth=1 origin "refs/heads/$CARDS_BRANCH"
-          git reset --hard FETCH_HEAD
-          mkdir -p profile
-          for card in "${cards[@]}"; do
-            cp -- "$generated/${card##*/}" "$card"
-          done
-          git add -- "${cards[@]}"
-          if git diff --cached --quiet && [ -f profile/last-published-at.txt ]; then
+          # Keep the main checkout intact for post-job cleanup of the local action.
+          git worktree add --detach "$publish" FETCH_HEAD
+          mkdir -p "$publish/profile"
+          cp -- "${cards[@]}" "$publish/profile/"
+          git -C "$publish" add -- "${cards[@]}"
+          if git -C "$publish" diff --cached --quiet && [ -f "$publish/profile/last-published-at.txt" ]; then
             now=$(date +%s)
-            last_commit=$(git log -1 --format=%ct)
+            last_commit=$(git -C "$publish" log -1 --format=%ct)
             if (( now - last_commit < 30 * 24 * 60 * 60 )); then
               echo "Profile cards are already up to date."
               exit 0
             fi
           fi
-          date -u +'%Y-%m-%dT%H:%M:%SZ' > profile/last-published-at.txt
-          git add -- profile/last-published-at.txt
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Refresh profile statistics'
-          git push origin "HEAD:refs/heads/$CARDS_BRANCH"
+          date -u +'%Y-%m-%dT%H:%M:%SZ' > "$publish/profile/last-published-at.txt"
+          git -C "$publish" add -- profile/last-published-at.txt
+          git -C "$publish" config user.name 'github-actions[bot]'
+          git -C "$publish" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$publish" commit -m 'Refresh profile statistics'
+          git -C "$publish" push origin "HEAD:refs/heads/$CARDS_BRANCH"
