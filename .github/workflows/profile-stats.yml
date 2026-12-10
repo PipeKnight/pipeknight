@@ -111,7 +111,8 @@ jobs:
           fi
           date -u +'%Y-%m-%dT%H:%M:%SZ' > "$publish/profile/last-published-at.txt"
           git -C "$publish" add -- profile/last-published-at.txt
-          git -C "$publish" config user.name 'github-actions[bot]'
-          git -C "$publish" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C "$publish" commit -m 'Refresh profile statistics'
-          git -C "$publish" push origin "HEAD:refs/heads/$CARDS_BRANCH"
+          git -C "$publish" -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Refresh profile statistics'
+          # Push from the main checkout, where checkout scoped its credentials.
+          git push origin "$(git -C "$publish" rev-parse HEAD):refs/heads/$CARDS_BRANCH"
