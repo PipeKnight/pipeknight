@@ -3,20 +3,43 @@ name: Update profile statistics
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/profile-stats.yml]
+    paths: [.github/workflows/profile-stats.yml, '.github/actions/profile-card/**']
+  pull_request:
+    branches: [main]
+    paths: [.github/workflows/profile-stats.yml, '.github/actions/profile-card/**']
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: profile-stats
   cancel-in-progress: false
 
 jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the affected light card
+        uses: ./.github/actions/profile-card
+        with:
+          card: stats
+          options: 'include_all_commits=true&show=prs_merged,prs_merged_percentage,prs_reviewed&theme=light_github'
+          path: profile/ci-stats-light.svg
+          core_version: '2.3.1'
+      - name: Check generated SVG
+        run: test -s profile/ci-stats-light.svg && grep -q '<svg' profile/ci-stats-light.svg
+
   update:
+    permissions:
+      contents: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -29,40 +52,36 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Generate activity card for dark mode
-        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
+        uses: ./.github/actions/profile-card
         with:
           card: stats
           options: ${{ env.STATS_OPTIONS }}&theme=tokyonight&border_color=343b58
           path: profile/stats-dark.svg
           core_version: ${{ env.CORE_VERSION }}
-          fail_on_error: 'true'
 
       - name: Generate activity card for light mode
-        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
+        uses: ./.github/actions/profile-card
         with:
           card: stats
           options: ${{ env.STATS_OPTIONS }}&theme=light_github
           path: profile/stats-light.svg
           core_version: ${{ env.CORE_VERSION }}
-          fail_on_error: 'true'
 
       - name: Generate languages card for dark mode
-        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
+        uses: ./.github/actions/profile-card
         with:
           card: top-langs
           options: ${{ env.LANGUAGE_OPTIONS }}&theme=tokyonight&border_color=343b58
           path: profile/languages-dark.svg
           core_version: ${{ env.CORE_VERSION }}
-          fail_on_error: 'true'
 
       - name: Generate languages card for light mode
-        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
+        uses: ./.github/actions/profile-card
         with:
           card: top-langs
           options: ${{ env.LANGUAGE_OPTIONS }}&theme=light_github
           path: profile/languages-light.svg
           core_version: ${{ env.CORE_VERSION }}
-          fail_on_error: 'true'
 
       # Only generated files are published here; main stays protected by PRs.
       - name: Publish cards
